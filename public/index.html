@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scorekeeper</title>
+  <link rel="stylesheet" href="../src/styles/main.css">
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">S</div>
+        <div>
+          <p class="eyebrow">Game desk</p>
+          <h1>Scorekeeper</h1>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button class="icon-button" id="resetButton" type="button" title="Reset game" aria-label="Reset game">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5"/></svg>
+        </button>
+        <button class="button button-secondary" id="exportButton" type="button">Export CSV</button>
+      </div>
+    </header>
+
+    <section class="workspace">
+      <aside class="players-panel">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Match</p>
+            <h2>Players</h2>
+          </div>
+          <span class="count-badge" id="playerCount">0</span>
+        </div>
+
+        <div class="setup-area" id="setupArea">
+          <div id="playerInputs" class="player-inputs"></div>
+          <button class="button button-secondary full-width" id="addPlayerButton" type="button">
+            <span aria-hidden="true">+</span> Add player
+          </button>
+          <button class="button button-primary full-width" id="startButton" type="button">Start game</button>
+        </div>
+
+        <div class="score-list" id="scoreList"></div>
+      </aside>
+
+      <section class="game-panel">
+        <div class="game-heading">
+          <div>
+            <p class="eyebrow" id="roundLabel">Round setup</p>
+            <h2 id="gameTitle">Set up the table</h2>
+          </div>
+          <div class="status-chip" id="statusChip">Not started</div>
+        </div>
+
+        <div class="match-record" id="matchRecord" aria-label="Match record"></div>
+
+        <div class="game-content">
+          <div class="work-panel">
+            <div class="empty-state" id="emptyState">
+              <div class="empty-mark" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M8 3h8l1 4H7l1-4Zm-3 7h14l-1 11H6L5 10Z"/><path d="M9 14h6M12 11v6"/></svg>
+              </div>
+              <h3>Add players to begin</h3>
+              <p>Enter at least two names, then start the game.</p>
+            </div>
+
+        <section class="round-history hidden" id="historySection">
+          <div class="history-heading">
+            <h3>Score table</h3>
+            <button class="text-button" id="clearHistoryButton" type="button">Clear rounds</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr id="historyHeader"></tr></thead>
+              <tbody id="historyBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+          </div>
+
+          <aside class="chart-panel" aria-label="Score charts">
+        <section class="chart-section hidden" id="chartSection">
+          <div class="history-heading">
+            <h3>Score progress</h3>
+          </div>
+          <div class="chart" id="chart" aria-label="Cumulative score chart"></div>
+        </section>
+
+        <section class="timeseries-section hidden" id="timeSeriesSection">
+          <div class="history-heading">
+            <h3>Score over time</h3>
+          </div>
+          <div class="timeseries-wrap">
+            <svg id="timeSeriesChart" role="img" aria-label="Time series of cumulative scores by player"></svg>
+            <div class="timeseries-legend" id="timeSeriesLegend"></div>
+          </div>
+        </section>
+          </aside>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <dialog id="confirmDialog">
+    <form method="dialog">
+      <h3 id="confirmTitle">Reset game?</h3>
+      <p id="confirmMessage">This will clear all players and rounds.</p>
+      <div class="dialog-actions">
+        <button class="button button-secondary" value="cancel">Cancel</button>
+        <button class="button button-danger" id="confirmAction" value="confirm">Reset</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="../src/ui/app.js"></script>
+</body>
+</html>
