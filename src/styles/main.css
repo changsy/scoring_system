@@ -170,6 +170,7 @@ button:active { transform: translateY(1px); }
 .match-record-item { min-height: 78px; display: grid; grid-template-columns: 1fr; gap: 5px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: rgba(255, 255, 255, 0.82); }
 .match-record-item strong { font: 800 16px "Manrope", sans-serif; }
 .match-record-item span { color: var(--muted); font-size: 12px; }
+.match-record-name > span { color: var(--ink); font: 800 16px "Manrope", sans-serif; }
 .match-record-item.leading { border-color: #cbded1; }
 .match-record-item.winner { border-color: var(--green); background: var(--green-soft); }
 .match-record-name { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
