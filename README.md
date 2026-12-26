@@ -1,6 +1,6 @@
 # Scorekeeper
 
-A browser-based scorekeeping app that records rounds, infers the winner from the losing entries, supports direct table corrections, and exports CSV scores. The score table shows losses as negative values, with charts for cumulative scores, wins by player, score trends, and wins over time.
+A browser-based scorekeeping app that records rounds between teams, attributes each team's round score to a selected team member, supports direct table corrections, and exports CSV scores. The score table shows losses as negative values, with charts for cumulative scores, wins, score trends, and wins over time. Each chart defaults to team results and can be switched independently to individual member results.
 
 ## Structure
 

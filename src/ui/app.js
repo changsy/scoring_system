@@ -1,5 +1,7 @@
 import {
   buildRound,
+  calculateMemberWins,
+  calculateMemberTotals,
   calculateTotals,
   calculateWins,
   changeRoundWinner,
@@ -11,11 +13,17 @@ import {
 
 const game = createGame([]);
 let toastTimer;
+const chartModes = {
+  'score-bars': 'team',
+  'wins-bars': 'team',
+  'score-lines': 'team',
+  'wins-lines': 'team',
+};
 
 const els = {
-  playerInputs: document.querySelector('#playerInputs'),
-  playerCount: document.querySelector('#playerCount'),
-  addPlayerButton: document.querySelector('#addPlayerButton'),
+  teamInputs: document.querySelector('#teamInputs'),
+  teamCount: document.querySelector('#teamCount'),
+  addTeamButton: document.querySelector('#addTeamButton'),
   startButton: document.querySelector('#startButton'),
   setupArea: document.querySelector('#setupArea'),
   scoreList: document.querySelector('#scoreList'),
@@ -29,13 +37,16 @@ const els = {
   clearHistoryButton: document.querySelector('#clearHistoryButton'),
   chartSection: document.querySelector('#chartSection'),
   chart: document.querySelector('#chart'),
+  winsChartTitle: document.querySelector('#winsChartTitle'),
   winsChartSection: document.querySelector('#winsChartSection'),
   winsChart: document.querySelector('#winsChart'),
   matchRecord: document.querySelector('#matchRecord'),
   timeSeriesSection: document.querySelector('#timeSeriesSection'),
+  timeSeriesTitle: document.querySelector('#timeSeriesTitle'),
   timeSeriesChart: document.querySelector('#timeSeriesChart'),
   timeSeriesLegend: document.querySelector('#timeSeriesLegend'),
   winsTimeSeriesSection: document.querySelector('#winsTimeSeriesSection'),
+  winsTimeSeriesTitle: document.querySelector('#winsTimeSeriesTitle'),
   winsTimeSeriesChart: document.querySelector('#winsTimeSeriesChart'),
   winsTimeSeriesLegend: document.querySelector('#winsTimeSeriesLegend'),
   resetButton: document.querySelector('#resetButton'),
@@ -72,39 +83,68 @@ function showToast(message) {
   toastTimer = window.setTimeout(() => els.toast.classList.remove('show'), 2200);
 }
 
-function addPlayer(name = '') {
+function addTeam(name = '', members = ['']) {
   const row = document.createElement('div');
-  const index = els.playerInputs.children.length + 1;
-  row.className = 'player-row';
+  const index = els.teamInputs.children.length + 1;
+  row.className = 'team-row';
   row.innerHTML = `
-    <span class="player-number">${index}</span>
-    <input type="text" maxlength="24" aria-label="Player ${index} name" value="${escapeHtml(name)}" placeholder="Player name">
-    <button class="remove-player" type="button" aria-label="Remove player" title="Remove player">&times;</button>`;
+    <div class="team-row-heading">
+      <span class="player-number">${index}</span>
+      <input class="team-name-input" type="text" maxlength="24" aria-label="Team ${index} name" value="${escapeHtml(name)}" placeholder="Team name">
+      <button class="remove-player" type="button" aria-label="Remove team" title="Remove team">&times;</button>
+    </div>
+    <div class="team-members"></div>
+    <button class="add-team-member" type="button">+ Add team member</button>`;
+  const memberList = row.querySelector('.team-members');
+  members.forEach(member => addTeamMember(memberList, index, member));
+  row.querySelector('.add-team-member').addEventListener('click', () => {
+    addTeamMember(memberList, [...els.teamInputs.children].indexOf(row) + 1);
+  });
   row.querySelector('.remove-player').addEventListener('click', () => {
     row.remove();
-    renumberPlayers();
+    renumberTeams();
   });
-  els.playerInputs.appendChild(row);
-  updatePlayerCount();
+  els.teamInputs.appendChild(row);
+  updateTeamCount();
 }
 
-function renumberPlayers() {
-  [...els.playerInputs.children].forEach((row, index) => {
+function addTeamMember(container, teamIndex, name = '') {
+  const memberRow = document.createElement('div');
+  const memberIndex = container.children.length + 1;
+  memberRow.className = 'team-member-row';
+  memberRow.innerHTML = `
+    <input class="team-member-input" type="text" maxlength="24" aria-label="Team ${teamIndex} member ${memberIndex} name" value="${escapeHtml(name)}" placeholder="Member name">
+    <button class="remove-player remove-team-member" type="button" aria-label="Remove team member" title="Remove team member">&times;</button>`;
+  memberRow.querySelector('.remove-team-member').addEventListener('click', () => {
+    memberRow.remove();
+    renumberTeams();
+  });
+  container.appendChild(memberRow);
+}
+
+function renumberTeams() {
+  [...els.teamInputs.children].forEach((row, index) => {
     row.querySelector('.player-number').textContent = index + 1;
-    row.querySelector('input').setAttribute('aria-label', `Player ${index + 1} name`);
+    row.querySelector('.team-name-input').setAttribute('aria-label', `Team ${index + 1} name`);
+    queryAll(row, '.team-member-input').forEach((input, memberIndex) => {
+      input.setAttribute('aria-label', `Team ${index + 1} member ${memberIndex + 1} name`);
+    });
   });
-  updatePlayerCount();
+  updateTeamCount();
 }
 
-function updatePlayerCount() {
-  els.playerCount.textContent = els.playerInputs.children.length;
+function updateTeamCount() {
+  els.teamCount.textContent = els.teamInputs.children.length;
 }
 
-function getSetupPlayers() {
-  const names = [...els.playerInputs.querySelectorAll('input')]
-    .map(input => input.value.trim())
-    .filter(Boolean);
-  return [...new Set(names)];
+function getSetupTeams() {
+  return [...els.teamInputs.children].map(row => {
+    const name = row.querySelector('.team-name-input').value.trim();
+    const members = queryAll(row, '.team-member-input')
+      .map(input => input.value.trim())
+      .filter(Boolean);
+    return { name, members: members.length ? members : [name] };
+  });
 }
 
 function render() {
@@ -115,6 +155,7 @@ function render() {
 
 function renderScores() {
   const totals = calculateTotals(game.players, game.rounds);
+  const memberTotals = calculateMemberTotals(game.players, game.rosters, game.rounds);
   const wins = calculateWins(game.players, game.rounds);
   const maxScore = Math.max(...Object.values(totals), 0);
 
@@ -137,6 +178,12 @@ function renderScores() {
         ${isWinner
           ? ''
           : `<input class="match-loss-input" type="number" min="0" step="1" inputmode="numeric" data-match-loss="${escapeHtml(player)}" value="${game.currentLosses[player] || ''}" placeholder="Loss">`}
+        <label class="round-member-picker">
+          <span>Round score for</span>
+          <select data-current-member="${escapeHtml(player)}" aria-label="Assign ${escapeHtml(player)} round score to a team member">
+            ${game.rosters[player].map(member => `<option value="${escapeHtml(member)}" ${game.currentMembers[player] === member ? 'selected' : ''}>${escapeHtml(member)}</option>`).join('')}
+          </select>
+        </label>
       </div>`;
   }).join('');
 
@@ -150,6 +197,10 @@ function renderScores() {
         <div class="score-name">${escapeHtml(player)}</div>
         <div class="score-value">${formatNumber(score)}</div>
         <div class="score-wins">${wins[player]} ${wins[player] === 1 ? 'win' : 'wins'}</div>
+        <div class="team-member-scores">
+          ${game.rosters[player].map(member => `
+            <div><span>${escapeHtml(member)}</span><strong>${formatNumber(memberTotals[player][member])}</strong></div>`).join('')}
+        </div>
       </div>`;
   }).join('');
 }
@@ -186,6 +237,7 @@ function renderTable() {
 function renderPastCell(round, roundIndex, player, winner) {
   const isWinner = winner === player;
   const value = isWinner ? round[player] : Math.abs(round[player]);
+  const assignedMember = round.members?.[player] || game.rosters[player][0];
 
   return `
     <td class="editable-cell ${isWinner ? 'winner-cell' : ''}">
@@ -195,10 +247,22 @@ function renderPastCell(round, roundIndex, player, winner) {
       ${isWinner
         ? `<div class="calculated-score">+${formatNumber(value)}</div>`
         : `<span class="loss-value">${value > 0 ? '<span class="loss-sign" aria-hidden="true">−</span>' : ''}<input class="loss-cell" type="number" min="0" step="1" inputmode="numeric" aria-label="Loss score for ${escapeHtml(player)} in round ${roundIndex + 1}" data-row-loss="${roundIndex}" data-player="${escapeHtml(player)}" value="${value || ''}" placeholder="0"></span>`}
+      <label class="round-member-picker history-member-picker">
+        <span>Score for</span>
+        <select data-round-member="${roundIndex}" data-player="${escapeHtml(player)}" aria-label="Assign ${escapeHtml(player)} round ${roundIndex + 1} score to a team member">
+          ${game.rosters[player].map(member => `<option value="${escapeHtml(member)}" ${assignedMember === member ? 'selected' : ''}>${escapeHtml(member)}</option>`).join('')}
+        </select>
+      </label>
     </td>`;
 }
 
 function bindMatchRecordEvents() {
+  queryAll(els.matchRecord, '[data-current-member]').forEach(select => {
+    select.addEventListener('change', () => {
+      game.currentMembers[select.dataset.currentMember] = select.value;
+    });
+  });
+
   queryAll(els.matchRecord, '[data-match-winner]').forEach(button => {
     button.addEventListener('click', () => {
       game.currentWinner = button.dataset.matchWinner;
@@ -268,6 +332,16 @@ function bindTableEvents() {
     });
   });
 
+  queryAll(els.historyBody, '[data-round-member]').forEach(select => {
+    select.addEventListener('change', () => {
+      const round = game.rounds[Number(select.dataset.roundMember)];
+      round.members ??= {};
+      round.members[select.dataset.player] = select.value;
+      render();
+      showToast(`Round ${Number(select.dataset.roundMember) + 1} member score updated`);
+    });
+  });
+
   queryAll(els.historyBody, '[data-delete-round]').forEach(button => {
     button.addEventListener('click', () => {
       const roundIndex = Number(button.dataset.deleteRound);
@@ -283,16 +357,25 @@ function recordCurrentRound() {
   const round = buildRound(game.players, game.currentWinner, game.currentLosses);
   if (!game.players.some(player => player !== game.currentWinner && round[player] !== 0)) return;
 
+  round.members = { ...game.currentMembers };
   game.rounds.push(round);
   game.currentLosses = {};
   game.currentWinner = null;
+  game.currentMembers = Object.fromEntries(game.players.map(team => [team, game.rosters[team][0]]));
   els.roundLabel.textContent = `Round ${game.rounds.length + 1}`;
   render();
   showToast(`Round ${game.rounds.length} recorded`);
 }
 
 function renderChart() {
-  const totals = calculateTotals(game.players, game.rounds);
+  const teamTotals = calculateTotals(game.players, game.rounds);
+  const scoreSeries = chartModes['score-bars'] === 'team'
+    ? game.players.map(team => ({ label: team, value: teamTotals[team] }))
+    : Object.entries(calculateMemberTotals(game.players, game.rosters, game.rounds))
+      .flatMap(([team, members]) => Object.entries(members)
+        .map(([member, value]) => ({ label: `${member} (${team})`, value })));
+
+  const totals = Object.fromEntries(scoreSeries.map(({ label, value }) => [label, value]));
   let minScore = Math.min(0, ...Object.values(totals));
   let maxScore = Math.max(0, ...Object.values(totals));
   if (minScore === maxScore) {
@@ -312,18 +395,19 @@ function renderChart() {
         return `<div class="chart-gridline" style="top:${position}%"></div><span class="chart-y-label" style="top:${position}%">${formatNumber(value)}</span>`;
       }).join('')}
       <div class="chart-zero-line"></div>
-      ${game.players.map((player, index) => {
-        const score = totals[player];
+      ${scoreSeries.map(({ label, value: score }, index) => {
         const barHeight = (Math.abs(score) / scoreRange) * 100;
         const barTop = score < 0 ? zeroPosition : zeroPosition - barHeight;
         return `
-          <div class="chart-player ${index % 2 ? 'alternate' : ''}" title="${escapeHtml(player)}: ${formatNumber(score)}">
+          <div class="chart-player ${index % 2 ? 'alternate' : ''}" title="${escapeHtml(label)}: ${formatNumber(score)}">
             <div class="chart-bar ${score < 0 ? 'negative' : ''}" style="top:${barTop}%;height:${barHeight}%"></div>
-            <span class="chart-label">${escapeHtml(player)}</span>
+            <span class="chart-label">${escapeHtml(label)}</span>
           </div>`;
       }).join('')}
     </div>`;
 
+  els.chart.setAttribute('aria-label', `Cumulative score bar chart by ${chartModes['score-bars']}`);
+  syncChartToggle('score-bars');
   renderTimeSeries();
   renderWinsChart();
   renderWinsTimeSeries();
@@ -331,53 +415,106 @@ function renderChart() {
 
 function renderTimeSeries() {
   const roundCount = game.rounds.length;
-  const cumulative = Object.fromEntries(game.players.map(player => [player, [0]]));
+  const individual = chartModes['score-lines'] === 'individual';
+  const series = individual
+    ? createMemberSeries()
+    : game.players.map(team => ({ key: team, label: team, values: [0] }));
 
   game.rounds.forEach(round => {
-    game.players.forEach(player => {
-      const previous = cumulative[player].at(-1);
-      cumulative[player].push(previous + (round[player] || 0));
+    series.forEach(item => {
+      const team = item.team || item.key;
+      if (individual) {
+        const member = round.members?.[team] || game.rosters[team][0];
+        item.values.push(item.values.at(-1) + (item.member === member ? round[team] || 0 : 0));
+      } else {
+        item.values.push(item.values.at(-1) + (round[team] || 0));
+      }
     });
   });
 
-  renderLineChart(els.timeSeriesChart, els.timeSeriesLegend, cumulative, roundCount);
+  syncChartToggle('score-lines');
+  els.timeSeriesTitle.textContent = `Score over time by ${individual ? 'individual' : 'team'}`;
+  els.timeSeriesChart.setAttribute('aria-label', `Time series of cumulative scores by ${individual ? 'individual' : 'team'}`);
+  renderLineChart(els.timeSeriesChart, els.timeSeriesLegend, series, roundCount);
 }
 
 function renderWinsChart() {
-  const wins = calculateWins(game.players, game.rounds);
-  const maxWins = Math.max(1, ...Object.values(wins));
+  const teamWins = calculateWins(game.players, game.rounds);
+  const wins = chartModes['wins-bars'] === 'team'
+    ? game.players.map(team => ({ label: team, count: teamWins[team] }))
+    : Object.entries(calculateMemberWins(game.players, game.rosters, game.rounds))
+      .flatMap(([team, members]) => Object.entries(members)
+        .map(([member, count]) => ({ label: `${member} (${team})`, count })));
+  const maxWins = Math.max(1, ...wins.map(item => item.count));
 
-  els.winsChart.innerHTML = game.players.map(player => {
-    const count = wins[player];
+  els.winsChart.innerHTML = wins.map(({ label, count }) => {
     const height = (count / maxWins) * 100;
     return `
-      <div class="wins-chart-player" title="${escapeHtml(player)}: ${count} ${count === 1 ? 'win' : 'wins'}">
+      <div class="wins-chart-player" title="${escapeHtml(label)}: ${count} ${count === 1 ? 'win' : 'wins'}">
         <span class="wins-chart-value" style="bottom:calc(${height}% + 3px)">${count}</span>
         <div class="wins-chart-bar" style="height:${height}%"></div>
-        <span class="wins-chart-label">${escapeHtml(player)}</span>
+        <span class="wins-chart-label">${escapeHtml(label)}</span>
       </div>`;
   }).join('');
+  const mode = chartModes['wins-bars'];
+  els.winsChartTitle.textContent = `Winning rounds by ${mode === 'team' ? 'team' : 'individual'}`;
+  els.winsChart.setAttribute('aria-label', `Bar chart of winning rounds by ${mode}`);
+  syncChartToggle('wins-bars');
 }
 
 function renderWinsTimeSeries() {
-  const cumulative = Object.fromEntries(game.players.map(player => [player, [0]]));
+  const individual = chartModes['wins-lines'] === 'individual';
+  const series = individual
+    ? createMemberSeries()
+    : game.players.map(team => ({ key: team, label: team, values: [0] }));
+
   game.rounds.forEach(round => {
     const winner = game.players.find(player => round[player] > 0);
-    game.players.forEach(player => {
-      cumulative[player].push(cumulative[player].at(-1) + (player === winner ? 1 : 0));
+    const winningMember = winner && (round.members?.[winner] || game.rosters[winner][0]);
+    series.forEach(item => {
+      const team = item.team || item.key;
+      const getsWin = individual
+        ? team === winner && item.member === winningMember
+        : team === winner;
+      item.values.push(item.values.at(-1) + (getsWin ? 1 : 0));
     });
   });
 
-  renderLineChart(els.winsTimeSeriesChart, els.winsTimeSeriesLegend, cumulative, game.rounds.length);
+  syncChartToggle('wins-lines');
+  els.winsTimeSeriesTitle.textContent = `Winning rounds over time by ${individual ? 'individual' : 'team'}`;
+  els.winsTimeSeriesChart.setAttribute('aria-label', `Cumulative winning rounds by ${individual ? 'individual' : 'team'} over time`);
+  renderLineChart(els.winsTimeSeriesChart, els.winsTimeSeriesLegend, series, game.rounds.length);
 }
 
-function renderLineChart(chart, legend, cumulative, roundCount) {
+function createMemberSeries() {
+  return game.players.flatMap(team => game.rosters[team].map(member => ({
+    key: `${team}\0${member}`,
+    team,
+    member,
+    label: `${member} (${team})`,
+    values: [0],
+  })));
+}
+
+function syncChartToggle(chartKey) {
+  queryAll(document, `[data-chart-toggle="${chartKey}"]`).forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.chartMode === chartModes[chartKey]));
+  });
+}
+
+function resetChartModes() {
+  Object.keys(chartModes).forEach(chartKey => {
+    chartModes[chartKey] = 'team';
+  });
+}
+
+function renderLineChart(chart, legend, series, roundCount) {
   const width = 820;
   const height = 280;
   const margin = { top: 18, right: 18, bottom: 42, left: 48 };
   const plotWidth = width - margin.left - margin.right;
   const plotHeight = height - margin.top - margin.bottom;
-  const allValues = Object.values(cumulative).flat();
+  const allValues = series.flatMap(item => item.values);
   const yMin = Math.min(0, ...allValues);
   const rawYMax = Math.max(0, ...allValues);
   const yMax = rawYMax === yMin ? yMin + 1 : rawYMax;
@@ -398,10 +535,10 @@ function renderLineChart(chart, legend, cumulative, roundCount) {
 
   const xTicks = Array.from({ length: roundCount + 1 }, (_, index) => `
     <text x="${x(index)}" y="${height - 12}" text-anchor="middle" class="plot-label">${index}</text>`).join('');
-  const series = game.players.map((player, index) => {
+  const paths = series.map((item, index) => {
     const color = colors[index % colors.length];
-    const points = cumulative[player].map((value, pointIndex) => `${x(pointIndex)},${y(value)}`).join(' ');
-    const circles = cumulative[player].map((value, pointIndex) => `
+    const points = item.values.map((value, pointIndex) => `${x(pointIndex)},${y(value)}`).join(' ');
+    const circles = item.values.map((value, pointIndex) => `
       <circle cx="${x(pointIndex)}" cy="${y(value)}" r="3.5" fill="${color}"/>`).join('');
     return `
       <polyline points="${points}" fill="none" stroke="${color}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
@@ -413,23 +550,49 @@ function renderLineChart(chart, legend, cumulative, roundCount) {
     ${grid}
     <line x1="${margin.left}" y1="${y(0)}" x2="${width - margin.right}" y2="${y(0)}" class="plot-baseline"/>
     ${xTicks}
-    ${series}
+    ${paths}
     <text x="${margin.left + plotWidth / 2}" y="${height - 2}" text-anchor="middle" class="plot-axis-title">Round</text>`;
 
-  legend.innerHTML = game.players.map((player, index) => `
-    <span><i style="background:${colors[index % colors.length]}"></i>${escapeHtml(player)}</span>`).join('');
+  legend.innerHTML = series.map((item, index) => `
+    <span><i style="background:${colors[index % colors.length]}"></i>${escapeHtml(item.label)}</span>`).join('');
 }
 
-els.addPlayerButton.addEventListener('click', () => addPlayer());
+queryAll(document, '[data-chart-toggle]').forEach(button => {
+  button.addEventListener('click', () => {
+    chartModes[button.dataset.chartToggle] = button.dataset.chartMode;
+    renderChart();
+  });
+});
+
+els.addTeamButton.addEventListener('click', () => addTeam());
 
 els.startButton.addEventListener('click', () => {
-  const players = getSetupPlayers();
-  if (players.length < 2) {
-    showToast('Add at least two unique players');
+  const teams = getSetupTeams();
+  if (teams.length < 2) {
+    showToast('Add at least two teams');
     return;
   }
 
-  Object.assign(game, createGame(players));
+  if (teams.some(team => !team.name || !team.members.length)) {
+    showToast('Give each team a name and at least one member');
+    return;
+  }
+
+  const teamNames = teams.map(team => team.name);
+  if (new Set(teamNames).size !== teamNames.length) {
+    showToast('Team names must be unique');
+    return;
+  }
+
+  if (teams.some(team => new Set(team.members).size !== team.members.length)) {
+    showToast('Member names must be unique within each team');
+    return;
+  }
+
+  const players = teamNames;
+  const rosters = Object.fromEntries(teams.map(team => [team.name, team.members]));
+  resetChartModes();
+  Object.assign(game, createGame(players, rosters));
   els.setupArea.classList.add('hidden');
   els.emptyState.classList.add('hidden');
   els.historySection.classList.remove('hidden');
@@ -451,6 +614,7 @@ els.clearHistoryButton.addEventListener('click', () => {
     game.rounds = [];
     game.currentLosses = {};
     game.currentWinner = null;
+    game.currentMembers = Object.fromEntries(game.players.map(team => [team, game.rosters[team][0]]));
     els.roundLabel.textContent = 'Round 1';
     render();
     showToast('Round history cleared');
@@ -473,8 +637,9 @@ els.resetButton.addEventListener('click', () => {
 });
 
 function resetGame() {
+  resetChartModes();
   Object.assign(game, createGame([]));
-  els.playerInputs.innerHTML = '';
+  els.teamInputs.innerHTML = '';
   els.setupArea.classList.remove('hidden');
   els.emptyState.classList.remove('hidden');
   els.historySection.classList.add('hidden');
@@ -488,8 +653,8 @@ function resetGame() {
   els.gameTitle.textContent = 'Set up the table';
   els.scoreList.innerHTML = '';
   els.matchRecord.innerHTML = '';
-  addPlayer('Player 1');
-  addPlayer('Player 2');
+  addTeam('Team 1');
+  addTeam('Team 2');
   showToast('Game reset');
 }
 
@@ -509,5 +674,5 @@ els.exportButton.addEventListener('click', () => {
   showToast('CSV exported');
 });
 
-addPlayer('Player 1');
-addPlayer('Player 2');
+addTeam('Team 1');
+addTeam('Team 2');

@@ -5,6 +5,6 @@
   "type": "module",
   "scripts": {
     "start": "python3 -m http.server 4173",
-    "test": "python3 -m unittest discover -s tests -p 'test_*.py'"
+    "test": "python3 -m unittest discover -s tests -p 'test_*.py' && node --test"
   }
 }
