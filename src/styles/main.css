@@ -253,29 +253,45 @@ tbody tr:last-child td { border-bottom: 0; }
 .winner-toggle.active { color: var(--green); }
 .winner-cell { background: var(--green-soft); }
 .calculated-score { min-height: 42px; display: grid; place-items: center; color: var(--green); font: 800 20px "Manrope", sans-serif; }
+.loss-value { display: inline-flex; align-items: center; justify-content: center; gap: 0; }
+.loss-sign { color: var(--red); font: 800 16px "Manrope", sans-serif; }
 .loss-cell {
-  width: 86px; max-width: 100%; height: 42px;
+  width: 52px; max-width: 100%; height: 42px;
   border: 1px solid var(--line); border-radius: 6px;
-  background: white; color: var(--ink); text-align: center;
+  background: white; color: var(--ink); text-align: left; padding: 0 4px 0 8px;
   font: 800 16px "Manrope", sans-serif;
 }
-.current-row .loss-cell { width: 110px; height: 52px; font-size: 20px; }
+.current-row .loss-cell { width: 62px; height: 52px; font-size: 20px; }
 .loss-cell:focus { border-color: var(--green); outline: none; box-shadow: 0 0 0 3px rgba(31, 107, 70, 0.12); }
 
-.chart { height: 240px; display: flex; align-items: flex-end; gap: 8px; padding: 18px 12px 28px; border: 1px solid var(--line); border-radius: 8px; background: linear-gradient(to top, #f7f9f7 1px, transparent 1px); background-size: 100% 36px; }
-.chart-player { min-width: 58px; height: 100%; display: flex; align-items: flex-end; justify-content: center; position: relative; }
-.chart-bar { width: 24px; min-height: 3px; border-radius: 4px 4px 0 0; background: var(--green); transition: height 300ms ease; }
-.chart-player:nth-child(even) .chart-bar { background: var(--gold); }
-.chart-label { position: absolute; bottom: -21px; max-width: 70px; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-size: 10px; white-space: nowrap; }
+.chart { height: 240px; position: relative; overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: #fbfcfb; }
+.chart-plot { position: absolute; inset: 18px 12px 44px 42px; display: flex; min-width: max-content; }
+.chart-gridline, .chart-zero-line { position: absolute; right: 0; left: 0; height: 1px; }
+.chart-gridline { background: #e8ece9; }
+.chart-zero-line { top: var(--zero-position); z-index: 1; background: #87958d; }
+.chart-y-label { position: absolute; left: -36px; width: 30px; transform: translateY(-50%); color: var(--muted); font-size: 10px; text-align: right; }
+.chart-player { flex: 1 0 58px; height: 100%; position: relative; }
+.chart-bar { position: absolute; left: 50%; width: 24px; min-height: 0; transform: translateX(-50%); border-radius: 4px 4px 0 0; background: var(--green); transition: height 300ms ease, top 300ms ease; }
+.chart-bar.negative { border-radius: 0 0 4px 4px; background: var(--red); }
+.chart-player.alternate .chart-bar { background: var(--gold); }
+.chart-player.alternate .chart-bar.negative { background: #d48b7e; }
+.chart-label { position: absolute; bottom: -25px; left: 50%; max-width: 70px; overflow: hidden; transform: translateX(-50%); text-overflow: ellipsis; color: var(--muted); font-size: 10px; white-space: nowrap; }
 
-.timeseries-section { margin-top: 20px; }
+.wins-chart { height: 210px; display: flex; align-items: stretch; gap: 8px; overflow-x: auto; padding: 16px 12px 32px 42px; border: 1px solid var(--line); border-radius: 8px; background: repeating-linear-gradient(to bottom, transparent 0, transparent 39px, #e8ece9 40px, transparent 41px), #fbfcfb; }
+.wins-chart-player { flex: 1 0 58px; min-width: 58px; height: 100%; position: relative; display: flex; align-items: flex-end; justify-content: center; }
+.wins-chart-bar { width: 24px; min-height: 0; border-radius: 4px 4px 0 0; background: var(--green); transition: height 300ms ease; }
+.wins-chart-player:nth-child(even) .wins-chart-bar { background: var(--gold); }
+.wins-chart-value { position: absolute; color: var(--ink); font-size: 11px; font-weight: 800; }
+.wins-chart-label { position: absolute; bottom: -23px; max-width: 70px; overflow: hidden; color: var(--muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+
+.timeseries-section { margin-top: 0; }
 .timeseries-wrap {
   border: 1px solid var(--line);
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.82);
   padding: 10px 12px 12px;
 }
-#timeSeriesChart { width: 100%; height: 360px; display: block; }
+#timeSeriesChart, #winsTimeSeriesChart { width: 100%; height: 360px; display: block; }
 .plot-grid-line { stroke: #dde3df; stroke-width: 1; }
 .plot-baseline { stroke: #87958d; stroke-width: 1.5; stroke-dasharray: 5 5; }
 .plot-label { fill: var(--muted); font-size: 11px; }

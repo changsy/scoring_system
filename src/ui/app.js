@@ -29,10 +29,15 @@ const els = {
   clearHistoryButton: document.querySelector('#clearHistoryButton'),
   chartSection: document.querySelector('#chartSection'),
   chart: document.querySelector('#chart'),
+  winsChartSection: document.querySelector('#winsChartSection'),
+  winsChart: document.querySelector('#winsChart'),
   matchRecord: document.querySelector('#matchRecord'),
   timeSeriesSection: document.querySelector('#timeSeriesSection'),
   timeSeriesChart: document.querySelector('#timeSeriesChart'),
   timeSeriesLegend: document.querySelector('#timeSeriesLegend'),
+  winsTimeSeriesSection: document.querySelector('#winsTimeSeriesSection'),
+  winsTimeSeriesChart: document.querySelector('#winsTimeSeriesChart'),
+  winsTimeSeriesLegend: document.querySelector('#winsTimeSeriesLegend'),
   resetButton: document.querySelector('#resetButton'),
   exportButton: document.querySelector('#exportButton'),
   confirmDialog: document.querySelector('#confirmDialog'),
@@ -189,7 +194,7 @@ function renderPastCell(round, roundIndex, player, winner) {
       </button>
       ${isWinner
         ? `<div class="calculated-score">+${formatNumber(value)}</div>`
-        : `<input class="loss-cell" type="number" min="0" step="1" inputmode="numeric" data-row-loss="${roundIndex}" data-player="${escapeHtml(player)}" value="${value || ''}" placeholder="0">`}
+        : `<span class="loss-value">${value > 0 ? '<span class="loss-sign" aria-hidden="true">−</span>' : ''}<input class="loss-cell" type="number" min="0" step="1" inputmode="numeric" aria-label="Loss score for ${escapeHtml(player)} in round ${roundIndex + 1}" data-row-loss="${roundIndex}" data-player="${escapeHtml(player)}" value="${value || ''}" placeholder="0"></span>`}
     </td>`;
 }
 
@@ -288,24 +293,43 @@ function recordCurrentRound() {
 
 function renderChart() {
   const totals = calculateTotals(game.players, game.rounds);
-  const positiveValues = Object.values(totals).map(value => Math.max(value, 0));
-  const max = Math.max(...positiveValues, 1);
+  let minScore = Math.min(0, ...Object.values(totals));
+  let maxScore = Math.max(0, ...Object.values(totals));
+  if (minScore === maxScore) {
+    minScore = -1;
+    maxScore = 1;
+  }
+  const scoreRange = maxScore - minScore;
+  const zeroPosition = (maxScore / scoreRange) * 100;
+  const yTicks = [...new Set(Array.from({ length: 5 }, (_, index) => (
+    Math.round(minScore + (scoreRange * index) / 4)
+  )))];
 
-  els.chart.innerHTML = game.players.map(player => {
-    const score = totals[player];
-    const height = Math.max(3, (Math.max(score, 0) / max) * 120);
-    return `<div class="chart-player" title="${escapeHtml(player)}: ${formatNumber(score)}"><div class="chart-bar" style="height:${height}px"></div><span class="chart-label">${escapeHtml(player)}</span></div>`;
-  }).join('');
+  els.chart.innerHTML = `
+    <div class="chart-plot" style="--zero-position:${zeroPosition}%">
+      ${yTicks.map(value => {
+        const position = ((maxScore - value) / scoreRange) * 100;
+        return `<div class="chart-gridline" style="top:${position}%"></div><span class="chart-y-label" style="top:${position}%">${formatNumber(value)}</span>`;
+      }).join('')}
+      <div class="chart-zero-line"></div>
+      ${game.players.map((player, index) => {
+        const score = totals[player];
+        const barHeight = (Math.abs(score) / scoreRange) * 100;
+        const barTop = score < 0 ? zeroPosition : zeroPosition - barHeight;
+        return `
+          <div class="chart-player ${index % 2 ? 'alternate' : ''}" title="${escapeHtml(player)}: ${formatNumber(score)}">
+            <div class="chart-bar ${score < 0 ? 'negative' : ''}" style="top:${barTop}%;height:${barHeight}%"></div>
+            <span class="chart-label">${escapeHtml(player)}</span>
+          </div>`;
+      }).join('')}
+    </div>`;
 
   renderTimeSeries();
+  renderWinsChart();
+  renderWinsTimeSeries();
 }
 
 function renderTimeSeries() {
-  const width = 820;
-  const height = 280;
-  const margin = { top: 18, right: 18, bottom: 42, left: 48 };
-  const plotWidth = width - margin.left - margin.right;
-  const plotHeight = height - margin.top - margin.bottom;
   const roundCount = game.rounds.length;
   const cumulative = Object.fromEntries(game.players.map(player => [player, [0]]));
 
@@ -316,49 +340,83 @@ function renderTimeSeries() {
     });
   });
 
-  const allValues = Object.values(cumulative).flat();
-  const rawMin = Math.min(0, ...allValues);
-  const rawMax = Math.max(0, ...allValues);
-  const range = rawMax - rawMin || 1;
-  const yMin = rawMin;
-  const yMax = rawMax;
+  renderLineChart(els.timeSeriesChart, els.timeSeriesLegend, cumulative, roundCount);
+}
 
+function renderWinsChart() {
+  const wins = calculateWins(game.players, game.rounds);
+  const maxWins = Math.max(1, ...Object.values(wins));
+
+  els.winsChart.innerHTML = game.players.map(player => {
+    const count = wins[player];
+    const height = (count / maxWins) * 100;
+    return `
+      <div class="wins-chart-player" title="${escapeHtml(player)}: ${count} ${count === 1 ? 'win' : 'wins'}">
+        <span class="wins-chart-value" style="bottom:calc(${height}% + 3px)">${count}</span>
+        <div class="wins-chart-bar" style="height:${height}%"></div>
+        <span class="wins-chart-label">${escapeHtml(player)}</span>
+      </div>`;
+  }).join('');
+}
+
+function renderWinsTimeSeries() {
+  const cumulative = Object.fromEntries(game.players.map(player => [player, [0]]));
+  game.rounds.forEach(round => {
+    const winner = game.players.find(player => round[player] > 0);
+    game.players.forEach(player => {
+      cumulative[player].push(cumulative[player].at(-1) + (player === winner ? 1 : 0));
+    });
+  });
+
+  renderLineChart(els.winsTimeSeriesChart, els.winsTimeSeriesLegend, cumulative, game.rounds.length);
+}
+
+function renderLineChart(chart, legend, cumulative, roundCount) {
+  const width = 820;
+  const height = 280;
+  const margin = { top: 18, right: 18, bottom: 42, left: 48 };
+  const plotWidth = width - margin.left - margin.right;
+  const plotHeight = height - margin.top - margin.bottom;
+  const allValues = Object.values(cumulative).flat();
+  const yMin = Math.min(0, ...allValues);
+  const rawYMax = Math.max(0, ...allValues);
+  const yMax = rawYMax === yMin ? yMin + 1 : rawYMax;
+  const range = yMax - yMin || 1;
   const x = index => margin.left + (roundCount ? (index / roundCount) * plotWidth : 0);
-  const y = value => margin.top + ((yMax - value) / (yMax - yMin || 1)) * plotHeight;
+  const y = value => margin.top + ((yMax - value) / range) * plotHeight;
   const colors = ['#1f6b46', '#dcae55', '#4b79a8', '#a85d72', '#7562a8', '#d17b45'];
 
-  const yTicks = 4;
-  const grid = Array.from({ length: yTicks + 1 }, (_, index) => {
-    const value = yMin + ((yMax - yMin) * index) / yTicks;
+  const yTicks = [...new Set(Array.from({ length: 5 }, (_, index) => (
+    Math.round(yMin + (range * index) / 4)
+  )))];
+  const grid = yTicks.map(value => {
     const lineY = y(value);
     return `
       <line x1="${margin.left}" y1="${lineY}" x2="${width - margin.right}" y2="${lineY}" class="plot-grid-line"/>
-      <text x="${margin.left - 8}" y="${lineY + 4}" text-anchor="end" class="plot-label">${formatNumber(Math.round(value))}</text>`;
+      <text x="${margin.left - 8}" y="${lineY + 4}" text-anchor="end" class="plot-label">${formatNumber(value)}</text>`;
   }).join('');
 
   const xTicks = Array.from({ length: roundCount + 1 }, (_, index) => `
     <text x="${x(index)}" y="${height - 12}" text-anchor="middle" class="plot-label">${index}</text>`).join('');
-
-  const baselineY = y(0);
   const series = game.players.map((player, index) => {
+    const color = colors[index % colors.length];
     const points = cumulative[player].map((value, pointIndex) => `${x(pointIndex)},${y(value)}`).join(' ');
     const circles = cumulative[player].map((value, pointIndex) => `
-      <circle cx="${x(pointIndex)}" cy="${y(value)}" r="3.5" fill="${colors[index % colors.length]}"/>
-    `).join('');
+      <circle cx="${x(pointIndex)}" cy="${y(value)}" r="3.5" fill="${color}"/>`).join('');
     return `
-      <polyline points="${points}" fill="none" stroke="${colors[index % colors.length]}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+      <polyline points="${points}" fill="none" stroke="${color}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
       ${circles}`;
   }).join('');
 
-  els.timeSeriesChart.setAttribute('viewBox', `0 0 ${width} ${height}`);
-  els.timeSeriesChart.innerHTML = `
+  chart.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  chart.innerHTML = `
     ${grid}
-    <line x1="${margin.left}" y1="${baselineY}" x2="${width - margin.right}" y2="${baselineY}" class="plot-baseline"/>
+    <line x1="${margin.left}" y1="${y(0)}" x2="${width - margin.right}" y2="${y(0)}" class="plot-baseline"/>
     ${xTicks}
     ${series}
     <text x="${margin.left + plotWidth / 2}" y="${height - 2}" text-anchor="middle" class="plot-axis-title">Round</text>`;
 
-  els.timeSeriesLegend.innerHTML = game.players.map((player, index) => `
+  legend.innerHTML = game.players.map((player, index) => `
     <span><i style="background:${colors[index % colors.length]}"></i>${escapeHtml(player)}</span>`).join('');
 }
 
@@ -376,7 +434,9 @@ els.startButton.addEventListener('click', () => {
   els.emptyState.classList.add('hidden');
   els.historySection.classList.remove('hidden');
   els.chartSection.classList.remove('hidden');
+  els.winsChartSection.classList.remove('hidden');
   els.timeSeriesSection.classList.remove('hidden');
+  els.winsTimeSeriesSection.classList.remove('hidden');
   els.statusChip.textContent = 'Live game';
   els.statusChip.classList.add('live');
   els.roundLabel.textContent = 'Round 1';
@@ -419,7 +479,9 @@ function resetGame() {
   els.emptyState.classList.remove('hidden');
   els.historySection.classList.add('hidden');
   els.chartSection.classList.add('hidden');
+  els.winsChartSection.classList.add('hidden');
   els.timeSeriesSection.classList.add('hidden');
+  els.winsTimeSeriesSection.classList.add('hidden');
   els.statusChip.textContent = 'Not started';
   els.statusChip.classList.remove('live');
   els.roundLabel.textContent = 'Round setup';
