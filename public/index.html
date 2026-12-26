@@ -86,7 +86,14 @@
           <div class="history-heading">
             <h3>Score progress</h3>
           </div>
-          <div class="chart" id="chart" aria-label="Cumulative score chart"></div>
+          <div class="chart" id="chart" role="img" aria-label="Cumulative score bar chart"></div>
+        </section>
+
+        <section class="chart-section hidden" id="winsChartSection">
+          <div class="history-heading">
+            <h3>Winning rounds by player</h3>
+          </div>
+          <div class="wins-chart" id="winsChart" role="img" aria-label="Bar chart of winning rounds by player"></div>
         </section>
 
         <section class="timeseries-section hidden" id="timeSeriesSection">
@@ -96,6 +103,16 @@
           <div class="timeseries-wrap">
             <svg id="timeSeriesChart" role="img" aria-label="Time series of cumulative scores by player"></svg>
             <div class="timeseries-legend" id="timeSeriesLegend"></div>
+          </div>
+        </section>
+
+        <section class="timeseries-section hidden" id="winsTimeSeriesSection">
+          <div class="history-heading">
+            <h3>Winning rounds over time</h3>
+          </div>
+          <div class="timeseries-wrap">
+            <svg id="winsTimeSeriesChart" role="img" aria-label="Cumulative winning rounds by player over time"></svg>
+            <div class="timeseries-legend" id="winsTimeSeriesLegend"></div>
           </div>
         </section>
           </aside>
