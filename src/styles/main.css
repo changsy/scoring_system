@@ -117,20 +117,25 @@ button:active { transform: translateY(1px); }
 }
 
 .setup-area { display: grid; gap: 10px; margin-top: 18px; }
-.player-inputs { display: grid; gap: 8px; }
-.player-row { display: grid; grid-template-columns: 32px 1fr 32px; align-items: center; gap: 6px; }
+.team-inputs { display: grid; gap: 12px; }
+.team-row { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--line); border-radius: 6px; background: rgba(255, 255, 255, 0.75); }
+.team-row-heading { display: grid; grid-template-columns: 28px 1fr 28px; align-items: center; gap: 6px; }
+.team-row input {
+  width: 100%; min-width: 0; height: 36px;
+  border: 1px solid var(--line); border-radius: 6px;
+  background: white; color: var(--ink); padding: 0 8px; outline: none;
+}
+.team-row input:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(31, 107, 70, 0.10); }
+.team-members { display: grid; gap: 5px; padding-left: 34px; }
+.team-member-row { display: grid; grid-template-columns: 1fr 28px; align-items: center; gap: 4px; }
+.team-member-row input { height: 32px; font-size: 12px; }
 .player-number {
   width: 28px; height: 28px; display: grid; place-items: center;
   border-radius: 50%; background: #edf1ee; color: var(--muted); font-size: 12px; font-weight: 700;
 }
-.player-row input, .loss-input-wrap input {
-  width: 100%; height: 42px;
-  border: 1px solid var(--line); border-radius: 6px;
-  background: white; color: var(--ink);
-  padding: 0 12px; outline: none;
-}
-.player-row input:focus, .loss-input-wrap input:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(31, 107, 70, 0.10); }
 .remove-player { width: 32px; height: 32px; border: 0; background: transparent; color: var(--muted); font-size: 20px; }
+.remove-team-member { width: 28px; height: 28px; font-size: 17px; }
+.add-team-member { justify-self: end; padding: 2px 0; border: 0; background: transparent; color: var(--green); font-size: 11px; font-weight: 700; }
 
 .score-list { display: grid; gap: 7px; margin-top: 18px; }
 .score-item {
@@ -148,12 +153,19 @@ button:active { transform: translateY(1px); }
 .score-name { font-weight: 700; }
 .score-value { font: 800 18px "Manrope", sans-serif; }
 .score-wins { grid-column: 2 / 4; color: var(--muted); font-size: 12px; }
+.team-member-scores { grid-column: 2 / 4; display: grid; gap: 3px; margin-top: 3px; }
+.team-member-scores div { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 11px; }
+.team-member-scores strong { color: var(--ink); font: 700 11px "DM Sans", sans-serif; }
 
 .game-panel { min-width: 0; padding: 24px 28px 32px; background: rgba(255, 255, 255, 0.52); }
 .game-heading { margin-bottom: 22px; }
 .game-content { display: grid; grid-template-columns: 1fr; gap: 20px; align-items: start; }
 .work-panel { min-width: 0; }
 .chart-panel { min-width: 0; display: grid; grid-template-columns: 1fr; gap: 16px; }
+.chart-mode-toggle { display: inline-flex; flex-shrink: 0; padding: 2px; border: 1px solid var(--line); border-radius: 6px; background: #f3f5f3; }
+.chart-mode-toggle button { min-height: 28px; padding: 0 9px; border: 0; border-radius: 4px; background: transparent; color: var(--muted); font-size: 10px; font-weight: 700; }
+.chart-mode-toggle button[aria-pressed="true"] { background: white; color: var(--green); box-shadow: 0 1px 3px rgba(29, 37, 33, 0.15); }
+.chart-mode-toggle button:focus-visible { outline: 2px solid var(--green); outline-offset: 1px; }
 .match-record { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: -6px 0 14px; }
 .match-record-item { min-height: 78px; display: grid; grid-template-columns: 1fr; gap: 5px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: rgba(255, 255, 255, 0.82); }
 .match-record-item strong { font: 800 16px "Manrope", sans-serif; }
@@ -165,6 +177,9 @@ button:active { transform: translateY(1px); }
 .match-winner-button.active { background: var(--green); color: white; }
 .match-loss-input { width: 100%; height: 34px; border: 1px solid var(--line); border-radius: 5px; background: white; text-align: center; font-weight: 800; }
 .match-loss-input:focus { border-color: var(--green); outline: none; box-shadow: 0 0 0 3px rgba(31, 107, 70, 0.10); }
+.round-member-picker { display: grid; gap: 3px; color: var(--muted); font-size: 10px; font-weight: 700; }
+.round-member-picker select { width: 100%; min-width: 0; height: 30px; border: 1px solid var(--line); border-radius: 5px; background: white; color: var(--ink); padding: 0 6px; font: 600 11px "DM Sans", sans-serif; }
+.history-member-picker { min-width: 110px; margin-top: 6px; }
 .status-chip { border-radius: 20px; padding: 7px 10px; background: #edf1ee; color: var(--muted); font-size: 12px; font-weight: 800; }
 .status-chip.live { background: var(--green-soft); color: var(--green); }
 

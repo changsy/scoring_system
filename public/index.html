@@ -29,15 +29,15 @@
         <div class="section-heading">
           <div>
             <p class="eyebrow">Match</p>
-            <h2>Players</h2>
+            <h2>Teams</h2>
           </div>
-          <span class="count-badge" id="playerCount">0</span>
+          <span class="count-badge" id="teamCount">0</span>
         </div>
 
         <div class="setup-area" id="setupArea">
-          <div id="playerInputs" class="player-inputs"></div>
-          <button class="button button-secondary full-width" id="addPlayerButton" type="button">
-            <span aria-hidden="true">+</span> Add player
+          <div id="teamInputs" class="team-inputs"></div>
+          <button class="button button-secondary full-width" id="addTeamButton" type="button">
+            <span aria-hidden="true">+</span> Add team
           </button>
           <button class="button button-primary full-width" id="startButton" type="button">Start game</button>
         </div>
@@ -62,8 +62,8 @@
               <div class="empty-mark" aria-hidden="true">
                 <svg viewBox="0 0 24 24"><path d="M8 3h8l1 4H7l1-4Zm-3 7h14l-1 11H6L5 10Z"/><path d="M9 14h6M12 11v6"/></svg>
               </div>
-              <h3>Add players to begin</h3>
-              <p>Enter at least two names, then start the game.</p>
+              <h3>Add teams to begin</h3>
+              <p>Name at least two teams and add one or more members to each.</p>
             </div>
 
         <section class="round-history hidden" id="historySection">
@@ -85,33 +85,49 @@
         <section class="chart-section hidden" id="chartSection">
           <div class="history-heading">
             <h3>Score progress</h3>
+            <div class="chart-mode-toggle" role="group" aria-label="Score chart display">
+              <button type="button" data-chart-toggle="score-bars" data-chart-mode="team" aria-pressed="true">Team</button>
+              <button type="button" data-chart-toggle="score-bars" data-chart-mode="individual" aria-pressed="false">Individual</button>
+            </div>
           </div>
           <div class="chart" id="chart" role="img" aria-label="Cumulative score bar chart"></div>
         </section>
 
         <section class="chart-section hidden" id="winsChartSection">
           <div class="history-heading">
-            <h3>Winning rounds by player</h3>
+            <h3 id="winsChartTitle">Winning rounds by team</h3>
+            <div class="chart-mode-toggle" role="group" aria-label="Winning rounds chart display">
+              <button type="button" data-chart-toggle="wins-bars" data-chart-mode="team" aria-pressed="true">Team</button>
+              <button type="button" data-chart-toggle="wins-bars" data-chart-mode="individual" aria-pressed="false">Individual</button>
+            </div>
           </div>
-          <div class="wins-chart" id="winsChart" role="img" aria-label="Bar chart of winning rounds by player"></div>
+          <div class="wins-chart" id="winsChart" role="img" aria-label="Bar chart of winning rounds by team"></div>
         </section>
 
         <section class="timeseries-section hidden" id="timeSeriesSection">
           <div class="history-heading">
-            <h3>Score over time</h3>
+            <h3 id="timeSeriesTitle">Score over time</h3>
+            <div class="chart-mode-toggle" role="group" aria-label="Score time series display">
+              <button type="button" data-chart-toggle="score-lines" data-chart-mode="team" aria-pressed="true">Team</button>
+              <button type="button" data-chart-toggle="score-lines" data-chart-mode="individual" aria-pressed="false">Individual</button>
+            </div>
           </div>
           <div class="timeseries-wrap">
-            <svg id="timeSeriesChart" role="img" aria-label="Time series of cumulative scores by player"></svg>
+            <svg id="timeSeriesChart" role="img" aria-label="Time series of cumulative scores by team"></svg>
             <div class="timeseries-legend" id="timeSeriesLegend"></div>
           </div>
         </section>
 
         <section class="timeseries-section hidden" id="winsTimeSeriesSection">
           <div class="history-heading">
-            <h3>Winning rounds over time</h3>
+            <h3 id="winsTimeSeriesTitle">Winning rounds over time</h3>
+            <div class="chart-mode-toggle" role="group" aria-label="Winning rounds time series display">
+              <button type="button" data-chart-toggle="wins-lines" data-chart-mode="team" aria-pressed="true">Team</button>
+              <button type="button" data-chart-toggle="wins-lines" data-chart-mode="individual" aria-pressed="false">Individual</button>
+            </div>
           </div>
           <div class="timeseries-wrap">
-            <svg id="winsTimeSeriesChart" role="img" aria-label="Cumulative winning rounds by player over time"></svg>
+            <svg id="winsTimeSeriesChart" role="img" aria-label="Cumulative winning rounds by team over time"></svg>
             <div class="timeseries-legend" id="winsTimeSeriesLegend"></div>
           </div>
         </section>

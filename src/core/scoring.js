@@ -1,9 +1,11 @@
-export function createGame(players) {
+export function createGame(players, rosters = {}) {
   return {
     players,
+    rosters,
     rounds: [],
     currentLosses: {},
     currentWinner: null,
+    currentMembers: Object.fromEntries(players.map(team => [team, rosters[team]?.[0] || ''])),
   };
 }
 
@@ -32,6 +34,35 @@ export function calculateTotals(players, rounds) {
     player,
     rounds.reduce((total, round) => total + (round[player] || 0), 0),
   ]));
+}
+
+export function calculateMemberTotals(teams, rosters, rounds) {
+  return Object.fromEntries(teams.map(team => [
+    team,
+    Object.fromEntries(rosters[team].map(member => [
+      member,
+      rounds.reduce((total, round) => {
+        const assignedMember = round.members?.[team] || rosters[team][0];
+        return total + (assignedMember === member ? round[team] || 0 : 0);
+      }, 0),
+    ])),
+  ]));
+}
+
+export function calculateMemberWins(teams, rosters, rounds) {
+  const wins = Object.fromEntries(teams.map(team => [
+    team,
+    Object.fromEntries(rosters[team].map(member => [member, 0])),
+  ]));
+
+  rounds.forEach(round => {
+    const winner = teams.find(team => round[team] > 0);
+    if (!winner) return;
+    const member = round.members?.[winner] || rosters[winner][0];
+    if (member in wins[winner]) wins[winner][member] += 1;
+  });
+
+  return wins;
 }
 
 export function calculateWins(players, rounds) {
@@ -70,8 +101,11 @@ export function changeRoundWinner(players, round, winner) {
 
 export function toCsv(players, rounds) {
   const rows = [
-    ['Round', ...players],
-    ...rounds.map((round, index) => [index + 1, ...players.map(player => round[player])]),
+    ['Round', ...players.flatMap(team => [`${team} score`, `${team} player`])],
+    ...rounds.map((round, index) => [
+      index + 1,
+      ...players.flatMap(team => [round[team], round.members?.[team] || '']),
+    ]),
   ];
 
   return rows
